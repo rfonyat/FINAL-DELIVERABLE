@@ -1,0 +1,391 @@
+---
+title: "Final Deliverable"
+author: "Rafael Fonyat"
+date: "2025-11-20"
+output: html_document
+---
+
+```{r}
+library(dplyr)
+library(tidyverse)
+library(lubridate)
+library(ggplot2)
+library(stringr)
+```
+
+# Summary 
+
+This project is an Exploratory Data Analysis of the Global Crocodile Species Dataset. The analysis first involved parsing the date, checking for missing values and duplicates, and then examining simple statistics and visuals such as histograms for length and weight, bar charts for age class, habitat, and country, boxplots by age class, and a length-versus-weight scatterplot with a linear fit and correlation. The patterns make sense most crocodiles are medium-sized, length and weight move together, and size increases from hatchling to juvenile to sub-adult to adult. Observations are mostly from rivers and swamps and a handful of countries, and there are monthly peaks that may reflect that crocodiles are more active during specific seasons where its warmer or simply times when more observations were recorded. The main limitation is observational bias because it is unclear whether higher observation counts occur due to increased observer activity or increased crocodile activity.
+
+# Purpose 
+The purpose of this project is to analyze the dataset in order to uncover patterns in crocodile biology and ecology, including trends in observed length, body weight, age class distributions, geographic variation, and conservation status.
+
+
+```{r}
+crocs <- read_csv ("crocodile_dataset.csv")
+
+```
+
+# Overview of the Crocodile Dataset
+The dataset contains 1,000 recorded crocodile observations collected across multiple countries, habitats, and species groups. It includes biological measurements such as observed length, observed weight, age class, and sex and information including habitat type, country or region, conservation status, date of observation, and observer identity. These variables provide a comprehensive foundation for conducting an EDA. Focused on understanding size distributions, demographic patterns, environmental contexts, and potential relationships between biological and ecological factors.
+
+
+```{r}
+crocs
+```
+
+```{r}
+glimpse(crocs)
+```
+
+
+# Dictionary
+
+| **Variable**         | **Description**                      | **Type**               |
+| -------------------- | ------------------------------------ | ---------------------- |
+| Observation ID       | Unique ID for each observation       | Numerical (integer)    |
+| Common Name          | Everyday/regional species name       | Categorical (string)   |
+| Scientific Name      | Binomial species name                | Categorical (string)   |
+| Family               | Biological family                    | Categorical (string)   |
+| Genus                | Genus of the crocodile               | Categorical (string)   |
+| Observed Length (m)  | Total body length                    | Numerical (continuous) |
+| Observed Weight (kg) | Body mass                            | Numerical (continuous) |
+| Age Class            | Age category                         | Categorical (ordinal)  |
+| Sex                  | Biological sex                       | Categorical            |
+| Conservation Status  | IUCN threat category                 | Categorical (ordered)  |
+| Observer Name        | Name of the person who recorded data | Categorical (string)   |
+
+
+
+```{r}
+
+croc_measures <- crocs %>%
+  select(`Observed Length (m)`, `Observed Weight (kg)`, `Age Class`, Sex, Genus) %>%
+  pivot_longer(
+    cols = c(`Observed Length (m)`, `Observed Weight (kg)`),
+    names_to = "Measure",
+    values_to = "Value"
+  )
+
+croc_measures
+
+```
+
+# Methodology: Data Processing
+The methodology involved processing and organizing the dataset to prepare it for Exploratory Data Analysis. The data was reshaped to focus specifically on variables relevant to biological and ecological, including Observed Length (m), Observed Weight (kg), Age Class, Sex, and Genus. This step ensured that the analysis centered on measurements of size, demographic characteristics, and specific classification, providing a clear structure for visualizations and summary statistics.
+
+
+```{r}
+dim(crocs)
+```
+# Dataset Dimensions
+The output of the dim() function shows that the dataset contains 1,000 rows and 15 columns, meaning it includes 1,000 individual crocodile observations and 15 recorded variables.
+
+
+```{r}
+colSums(is.na(crocs))
+
+```
+
+# Check for Missing Values 
+The dataset was evaluated for missing values by calculating the number of NA entries in each variable. The results show that every column contains zero missing cells, confirming that the dataset is complete and that no observations are partially recorded.
+```{r}
+nrow(crocs) - nrow(distinct(crocs))
+
+```
+# Duplicate Observation Check 
+The dataset was checked for duplicate entries using a comparison between the total number of rows and the number of distinct rows. The result returned a value of zero, indicating that there are no duplicated cells or repeated observations in the dataset.
+
+```{r}
+unique(crocs$`Common Name`)[1:10]
+unique(crocs$`Habitat Type`)
+```
+# Unique Species and Habitat Types in the Dataset
+This output lists the unique names and habitat types represented in the dataset. The data contains multiple crocodile species, including Morelet’s Crocodile, the American Crocodile, the Orinoco Crocodile, the Mugger Crocodile, and several others, showing that the dataset covers a wide range of species found across different regions. The habitat list is also very diverse, having environments such as swamps, mangroves, flooded savannas, rivers, lakes, tidal rivers, estuarine systems, and more. This variety indicates that the dataset captures crocodile observations across many ecological settings, which helps support broader comparisons of habitat use, conservation status, and geographic patterns in the analysis.
+
+
+```{r}
+cor(crocs$`Observed Length (m)`, crocs$`Observed Weight (kg)`)
+
+```
+# Correlation Between Observed Length and Observed Weight
+The correlation between observed length and observed weight is 0.84, which indicates a strong positive relationship between the two measurements. This means that as crocodiles grow longer, they generally become heavier in a predictable way. A correlation this high suggests that body length is a reliable indicator of body mass for the crocodiles in this dataset.
+
+```{r}
+summary(crocs$`Observed Length (m)`)
+
+```
+# Summary Statistics for Observed Crocodile Lengths
+This summary table presents the minimum, quartile values, and maximum observed lengths in the dataset, providing a clear overview of the range and distribution of crocodile body sizes.
+
+
+# Exploratory Data Analysis
+
+```{r}
+crocs %>%
+  count(`Country/Region`, name = "n") %>%
+  slice_max(n, n = 10) %>%
+  ggplot(aes(x = reorder(`Country/Region`, n), y = n)) +
+  geom_col(fill = "lightblue", color = "black") +
+  coord_flip() +
+  labs(title = "Top 10 Countries with Most Crocodiles",
+       x = "Country/Region", y = "Number of Observations") +
+  theme_minimal(base_size = 12)
+
+
+```
+
+# Geographic Distribution of Crocodile Observations
+This chart shows that the largest number of crocodile observations come from countries such as Papua New Guinea, Cuba, and The Philippines, all of which are regions known for having substantial crocodile populations and broad habitat diversity. This indicates that they are major contributors to the overall observation count and play a central role in shaping the geographic patterns seen in the analysis.
+
+```{r}
+table(crocs$`Age Class`)
+barplot(table(crocs$`Age Class`),
+        main = "Distribution of Crocodile Observations by Age Class",
+        xlab = "Age Category",
+        ylab = "Observations",
+        col = "Brown")
+
+
+```
+
+
+# Distribution of Age Classes in the Dataset
+This chart shows the distribution of crocodile observations across the four age classes in the dataset. Most entries are adults, followed by sub-adults, while juveniles and hatchlings appear far less frequently. Sub-adults represent the stage between juveniles and adults, meaning they have outgrown the juvenile category but have not yet reached full adult size or maturity. The large number of adult and sub-adult observations suggests that older, larger crocodiles are more commonly encountered or more easily recorded, while younger individuals may be harder to observe or less frequently present in habitats. This pattern shows both natural population structure and potential survey bias, as smaller crocodiles are more difficult to detect.
+
+
+```{r}
+summary(crocs$`Observed Length (m)`)
+hist(crocs$`Observed Length (m)`,
+     main = "Crocodile Length Measurements",
+     ylab = "Observations",
+     xlab = "Length (meters)", col = "darkblue", border = "black")
+
+
+```
+
+# Distribution of Observed Crocodile Lengths
+This histogram displays the distribution of observed crocodile lengths in the dataset and shows how many individuals fall within each size range. The pattern indicates that most crocodiles are medium-sized, generally between 2 and 3 meters in length. Smaller crocodiles, ranging from 0 to about 1.5 meters, appear less frequently, and the largest individuals those between 4 and 6 meters are observed even less. This distribution provides a clear visualization of body-size patterns in the population and suggests that medium-sized crocodiles are the most commonly recorded. The lower number of very large individuals may reflect natural population structure, as fewer crocodiles survive to reach max size. Together, these findings help highlight the typical size range of crocodiles in the dataset and offer insight into age structure.
+
+```{r}
+crocs %>%
+  count(`Habitat Type`, name = "Count") %>%
+  ggplot(aes(x = reorder(`Habitat Type`, Count), y = Count)) +
+  geom_col(fill = "green") +
+  coord_flip() +
+  labs(title = "Crocodile Observations by Habitat Type",
+       x = "Habitat",
+       y = "Number of Observations")
+
+
+```
+
+# Crocodile Observations Across Habitat Types
+This chart shows how frequently crocodiles were observed in each habitat type, revealing that most sightings occurred in rivers and swamps. These two habitats make up the majority of the dataset, indicating that crocodiles are most commonly found in freshwater environments. When this pattern is compared with the top countries represented in the dataset, it provides a consistent picture of where crocodiles tend to live and where observations are most likely to occur. Rivers in the dataset refer to freshwater systems, brackish rivers represent areas where saltwater and freshwater mix, and tidal rivers are freshwater sections influenced by tides but not salinity. Together, these results show that crocodiles are strongly associated with freshwater and slow-moving wetland habitats, which aligns with known ecological behavior and also reflects where observers are most active.
+
+```{r}
+ggplot(crocs, aes(x = `Observed Length (m)`, y = `Observed Weight (kg)`)) +
+  geom_point(color = "red", alpha = 0.6) +
+  geom_smooth(method = "lm", color = "blue", se = TRUE) +
+  labs(title = "Correlation Between Crocodile Length and Weight",
+       x = "Length (m)",
+       y = "Weight (kg)") +
+  theme_minimal()
+
+```
+
+# Relationship Between Observed Length and Observed Weight 
+This scatterplot shows the relationship between observed length and observed weight for the crocodiles in the dataset. The points form a clear upward trend, showing that crocodiles generally become heavier as they grow longer. This pattern reflects normal biological behavior, as body weight increases fast relative to length during ageing. The tight clustering of points around the trend suggests a strong positive association between the two variables, while any points that fall far from the main cluster may represent unusually heavy or unusually light individuals. Overall, the scatterplot highlights how size and weight interact in the population and provides a foundation for adding a linear model to further examine the strength and consistency of this relationship. A linear model was added to the length-versus-weight scatterplot to show the overall trend between the two measurements. The LM creates a straight line through the data that helps reveal whether crocodiles generally get heavier as they get longer. It also makes it easier to see how closely the points follow that pattern and whether any observations fall far from the expected relationship.
+
+
+```{r}
+boxplot(`Observed Length (m)` ~ `Age Class`, data = crocs,
+        main = "Crocodile Lengths by Age Class",
+        xlab = "Age Class", ylab = "Length (m)")
+```
+
+# Comparison of Observed Length Across Age Classes
+This boxplot compares the observed lengths of crocodiles across the four age classes in the dataset and reveals a clear developmental pattern. Hatchlings consistently measure under one meter, showing very limited size variation, which is expected for Crocodiles in the earliy life stages. Juveniles typically range from roughly one to two meters, indicating steady early growth. Sub-adults and adults show much larger ranges, generally between two and four meters, reflecting the more substantial size differences that occur as crocodiles mature. The upward shift in medians and interquartile ranges across the age classes confirms that length increases predictably with age, and the wider spread in the older groups suggests greater individual variation as crocodiles grow. These findings support the biological expectation that crocodiles experience rapid length growth early in life and continue growing more gradually as they approach adulthood.
+
+```{r}
+threatened_levels <- c("Vulnerable","Endangered","Critically Endangered")
+
+crocs %>%
+  mutate(Threat = if_else(`Conservation Status` %in% threatened_levels,
+                          "Threatened","Not Threatened")) %>%
+  count(`Habitat Type`, Threat, name = "Count") %>%
+  ggplot(aes(x = `Habitat Type`, y = Count, fill = Threat)) +
+  geom_col(position = "dodge") +
+  coord_flip() +
+  labs(title = "Threatened vs Not Threatened by Habitat",
+       x = "Habitat Type", y = "Number of Observations") +
+  theme(legend.position = "bottom")
+
+```
+
+# Conservation Status Across Different Habitat Types
+This graph highlights the conservation status of crocodile habitats and shows which habitat types face the greatest ecological risk. Swamps appear as the most threatened environment, followed by several additional habitats including small streams, shaded forest rivers, slow streams, freshwater marshes, and tidal rivers each of which shows a high proportion of threatened or vulnerable observations. In contrast, habitats such as reservoirs, ponds, oases, gorges, estuaries, coastal lagoons, brackish rivers, and billabongs display lower threat levels, suggesting more stable ecological conditions. These findings indicate that certain freshwater and wetland systems may be experiencing greater environmental pressure, possibly due to habitat loss, pollution, or human disturbance. This pattern could be explored further to understand why some habitats hold more at-risk crocodile populations than others.The habitats with the highest total number of observations particularly swamps and rivers also show the largest bars in both threatened and non-threatened categories. This suggests that these environments not only host more crocodiles but also experience a wider range of ecological conditions, with large populations living in areas facing both significant pressures and relatively safer conditions. These patterns could be explored further to understand why certain habitats accumulate large numbers of at risk individuals, possibly pointing to environmental stress, habitat loss, or maybe human impact across different regions.
+
+```{r}
+crocs %>%
+  mutate(obs_date = lubridate::dmy(`Date of Observation`),
+         month_name = factor(lubridate::month(obs_date, label = TRUE, abbr = TRUE),
+                             levels = month.abb)) %>%
+  count(month_name, name = "Observations") %>%
+  ggplot(aes(x = month_name, y = Observations)) +
+  geom_col(fill = "darkgreen", color = "black") +
+  labs(title = "Seasonal Pattern of Crocodile Observations",
+       x = "Month", y = "Number of Observations") +
+  theme_minimal(base_size = 12)
+
+```
+
+# Seasonal Patterns in Monthly Observation Counts
+This bar chart summarizes the total number of crocodile observations recorded in each month across all years in the dataset. The results reveal a seasonal pattern, with May and October showing equal observation counts and August displaying the highest number of observations overall. These peaks suggest that crocodile sightings are more frequent during specific times of the year, which may be influenced by environmental factors such as igher temperatures, rainfall, breeding behavior, or observer activity. Identifying what makes these months different from the others could help explain why observation counts decline during the remaining months and provide insight into both crocodile behavior and potential observational bias. It is also important to remember that seasonal patterns in observation counts may be influenced by survey bias, since months with higher activity maybe from observers and not necessarily because of higher crocodile activity. This can create spikes in the data.
+
+```{r}
+top_countries <- crocs %>%
+  count(`Country/Region`, name = "Total") %>%
+  slice_max(Total, n = 10) %>%
+  pull(`Country/Region`)
+top_habitats <- crocs %>%
+  count(`Habitat Type`, name = "Total") %>%
+  slice_max(Total, n = 10) %>%
+  pull(`Habitat Type`)
+```
+
+```{r}
+df10 <- crocs %>%
+  count(`Country/Region`, name = "Total") %>%
+  slice_max(Total, n = 10) %>%
+  select(`Country/Region`) %>%
+  inner_join(crocs, by = "Country/Region") %>%
+  count(`Country/Region`, `Habitat Type`, name = "Count")
+```
+
+```{r}
+ggplot(df10,
+       aes(x = reorder(`Country/Region`, Count, FUN = sum),
+           y = Count,
+           fill = `Habitat Type`)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Top 10 Countries × Top 10 Habitats",
+       x = "Country/Region", y = "Number of Observations",
+       fill = "Habitat Type") +
+  theme_minimal()
+```
+
+# Habitat Distribution Across Countries of Observation
+This graph displays the number of crocodile observations recorded in each country along with the habitat types represented within those countries. It provides a more detailed view of the data by showing not only the total observations per country but also how those observations are distributed across different habitats. This deeper breakdown is important because simply knowing that a habitat category such as swamps is threatened does not reveal whether the issue affects all swamps globally or only those in specific regions. By combining country level counts with habitat information, the graph identifies where particular habitats are most at risk and where they appear more stable. These detail offer insight into geographic patterns of conservation concern and clarifies which habitat–country combinations require further attention. The graph shows that Papua New Guinea, Cuba, and the Philippines have the highest number of crocodile observations in the dataset. These countries also display a wide range of habitat types, showing where crocodile populations are most frequently recorded and where conservation concerns may be concentrated. Countries with fewer observations show fewer habitat categories and shorter bars, meaning their crocodile records are more limited in scope.
+
+
+# Findings and Analytical Results
+
+A: Full Methodology
+
+First, the dataset was loaded, and the variable types, duplicates, missing values, and observation dates were reviewed to ensure data quality. Statistics including the mean, median, and quartile were then calculated, followed by the creation of several visualizations: histograms for length and weight, bar charts for categorical variables such as age class, habitat type, and country, and boxplots to compare length and weight across different groups. A scatterplot of Observed Length (m) versus Observed Weight (kg) was generated with a linear model added to evaluate the relationship between the two measurements, and the correlation coefficient was shown to summarize this association. Finally, seasonality was examined by looking at observations by month to determine whether observation counts changed throughout the year.
+
+B: Analysis Tools
+
+Descriptive stats Fast way to see average, spread, and rough outliers before doing anything fancy.
+
+
+Histograms (length/weight): Show the overall shape and typical ranges.
+
+
+Bar charts / frequency tables (age class, habitat, country): Best for counts and category balance easy to use read too. 
+
+
+Boxplots by group Compact comparison of medians and variability across group and it makes outliers pop up quickly.
+
+
+Scatter + linear fit (length vs weight) + correlation: Directly tests the expected positive association.
+
+
+Monthly aggregation (seasonality): Easy way to see if observations cluster in certain months.
+
+C: Final Results
+
+Overall, the dataset is clean, with no missing or duplicated rows, and the observed patterns align with what is expected for crocodile populations. The size distributions show that most crocodiles in the dataset fall within a medium-length range, typically between two and three meters, while very small and very large individuals appear less frequently. The relationship between length and weight follows a clear positive trend, with larger crocodiles consistently weighing more, and the linear model indicates a strong fit with only a few noticeable outliers.
+
+Observed habitats show a strong concentration of crocodile sightings in rivers and swamps, which also match the top countries in the dataset, including Papua, Cuba, and the Philippines. These countries contain the widest mix of habitat types and show both threatened and non-threatened categories, reflecting a diverse set of environmental conditions. Geographic patterns reveal that a few regions dominate the dataset, while others contain only a small number of observations.
+
+Seasonal results show that August has the highest observation count, with May and October following closely which indicate observations spike when it gets warmer. Several months display noticeable declines, suggesting possible seasonal changes in crocodile activity or the presence of survey bias, where observer availability may influence the number of sightings recorded.
+
+# Conclusions and Opportunities for Future Research
+
+This project successfully provided a clear overview of crocodile observations across habitats, countries, and biological characteristics. One of the most valuable outcomes was the ability to identify which habitats contained threatened vs non-threatened populations. By combining habitat type with country data, the analysis made it possible to see not only where crocodiles are found, but also which specific habitat–country combinations. This data offers a foundation for future research, where the dataset could be further narrowed to examine which particular species are in the habitats classified as threatened. Such work would help determine whether certain species are more vulnerable due to geography, habitat quality, or human impact.
+
+Finally, the project also contained hints of survey bias. Observation counts varied by month, which may reflect differences in human activity rather than true changes in crocodile behavior or population size. In the future this data set should count how many observers went out each month. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

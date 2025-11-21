@@ -1,0 +1,5 @@
+The crocodile dataset contains 1,000 individual observations, each representing a single recorded encounter with a crocodile. The dataset includes 15 variables that document biological traits, habitat characteristics, geographic information, and observer details. Biological measurements such as Observed Length (m), Observed Weight (kg), Age Class, and the Sex provide insight into the size and development of crocodiles across life stages. Other variables, include Common Name, Scientific Name, Family, and Genus, identify the species represented in the dataset, which covers multiple crocodile species observed across different regions.
+
+The dataset also includes environmental and geographic context variables such as Habitat Type and Country/Region, allowing analysis of where crocodiles were found and in what settings. Some Additional fields, Include Date of Observation, Conservation Status, and Observer Name. 
+
+Link to source: https://www.kaggle.com/datasets/zadafiyabhrami/global-crocodile-species-dataset
